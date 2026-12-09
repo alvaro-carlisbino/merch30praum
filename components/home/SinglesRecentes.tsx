@@ -1,8 +1,9 @@
 import Image from "next/image";
-import { SINGLES } from "@/lib/releases/singles";
+import { getRecentSingles } from "@/lib/releases/apple";
 
-export function SinglesRecentes({ limit }: { limit?: number }) {
-  const singles = limit ? SINGLES.slice(0, limit) : SINGLES;
+export async function SinglesRecentes({ limit }: { limit?: number }) {
+  const all = await getRecentSingles();
+  const singles = limit ? all.slice(0, limit) : all;
   return (
     <section aria-labelledby="singles-recentes" className="border-t" style={{ borderColor: "var(--border)" }}>
       <div className="mx-auto max-w-screen-2xl px-4 py-16 sm:px-8 sm:py-20">

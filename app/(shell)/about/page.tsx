@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ARTIST_SLUGS } from "@/lib/artists/registry";
 import { getAllArtists } from "@/lib/cms/artists";
+import { withLiveLatest } from "@/lib/releases/apple";
 import { IMG } from "@/lib/images/paths";
 export const metadata = {
   title: "Sobre",
@@ -49,7 +50,7 @@ const MARCOS = [
 ];
 
 export default async function AboutPage() {
-  const allArtists = await getAllArtists();
+  const allArtists = await withLiveLatest(await getAllArtists());
   const artists = [...allArtists].sort(
     (a, b) => ARTIST_SLUGS.indexOf(a.slug) - ARTIST_SLUGS.indexOf(b.slug),
   );

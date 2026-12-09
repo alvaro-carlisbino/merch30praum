@@ -100,10 +100,10 @@ export const ALBUMS: Record<AlbumSlug, AlbumPageInfo> = {
     artists: [{ name: "Brandão85", slug: "brandao" }],
     year: "2026",
     releaseDate: "2026-04-15",
-    duration: "37 min",
+    duration: "40 min",
     coverImage: IMG.coverIssoETrap,
     about:
-      "Continuação da mixtape de 2025 e terceiro projeto longo do Brandão85 pela 30praum, depois de CEO (2024) e Isso É Trap (2025). Catorze faixas, com Matuê em JAPONÊS e Desiree em ROCKSTAR. Passou de 100 milhões de plays no Spotify em menos de seis meses.",
+      "Continuação da mixtape de 2025 e terceiro projeto longo do Brandão85 pela 30praum, depois de CEO (2024) e Isso É Trap (2025). Saiu com catorze faixas, entre elas JAPONÊS, com Matuê, e ROCKSTAR, com Desiree. A versão atual nas plataformas tem 15 faixas, com CAPONGA no fim. Passou de 100 milhões de plays no Spotify em menos de seis meses.",
     accentHex: "#ff3b1f",
     bgHex: "#0c0c0c",
     tracks: [
@@ -121,10 +121,11 @@ export const ALBUMS: Record<AlbumSlug, AlbumPageInfo> = {
       { title: "ROCKSTAR", featured: "Desiree" },
       { title: "DEPOIS DO SHOW" },
       { title: "COMIGO MESMO" },
+      { title: "CAPONGA" },
     ],
     streamingLinks: [
       { label: "Spotify", href: "https://open.spotify.com/album/5jiPp1YPjyhcWqU6jYQxlv" },
-      { label: "Apple Music", href: "https://music.apple.com/br/album/1891123236" },
+      { label: "Apple Music", href: "https://music.apple.com/br/album/isso-%C3%A9-trap-vol-2/6771427389" },
     ],
     dropArtistSlug: "brandao",
   },

@@ -8,6 +8,7 @@ import { Tracklist } from "@/components/artists/Tracklist";
 import { ALBUMS, type AlbumSlug } from "@/lib/albums/registry";
 import { getArtist } from "@/lib/cms/artists";
 import { getAlbum } from "@/lib/cms/albums";
+import { withLiveLatest } from "@/lib/releases/apple";
 interface Params {
   artist: string;
 }
@@ -76,7 +77,7 @@ export default async function ArtistLanding({
 }) {
   const { artist } = await params;
   if (!isArtistSlug(artist)) notFound();
-  const cfg = (await getArtist(artist)) ?? ARTISTS[artist];
+  const [cfg] = await withLiveLatest([(await getArtist(artist)) ?? ARTISTS[artist]]);
   const a = ASSETS[artist];
   const album = (await getAlbum(a.albumSlug)) ?? ALBUMS[a.albumSlug];
   const socials = cfg.socials ?? {};

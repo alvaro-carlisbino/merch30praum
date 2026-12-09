@@ -83,7 +83,7 @@ export default async function CartPage() {
             Frete calculado no checkout da loja oficial. {STORE_POLICY.shipping}.
           </p>
           <a
-            href={`/checkout-redirect?cartId=${encodeURIComponent(cart.id)}`}
+            href="/checkout-redirect"
             className="block text-center w-full py-4 text-xs uppercase tracking-[0.3em] font-medium transition-opacity hover:opacity-90"
             style={{ background: "var(--accent)", color: "var(--bg)" }}
           >

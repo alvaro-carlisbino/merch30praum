@@ -14,6 +14,10 @@ const securityHeaders = [
     value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+  },
   ...(isProd
     ? [
         {
@@ -33,6 +37,8 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "billboard.com.br", pathname: "/**" },
       { protocol: "https", hostname: "30praum.store", pathname: "/**" },
       { protocol: "https", hostname: "cdn.shopify.com", pathname: "/**" },
+      // Capas de lançamentos novos, lidas do catálogo do Apple Music.
+      { protocol: "https", hostname: "*.mzstatic.com", pathname: "/image/thumb/**" },
     ],
   },
   async headers() {

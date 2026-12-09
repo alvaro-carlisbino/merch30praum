@@ -3,10 +3,8 @@ import { cartGet, isShopifyLive } from "@/lib/shopify/client";
 import { readCartId } from "@/lib/cart/persistence";
 import { officialCartUrl } from "@/lib/shop/official-store";
 export async function GET(req: NextRequest) {
-  const url = new URL(req.url);
-  const requestedId = url.searchParams.get("cartId");
-  const cookieId = await readCartId();
-  const cartId = requestedId || cookieId;
+  // Só o carrinho do próprio visitante: um link com ?cartId= não leva ninguém pro carrinho de outra pessoa.
+  const cartId = await readCartId();
   if (!cartId) {
     return NextResponse.redirect(new URL("/cart", req.url), 302);
   }

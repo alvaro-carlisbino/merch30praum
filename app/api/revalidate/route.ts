@@ -8,6 +8,7 @@ const ALLOWED_TAGS = new Set([
   "news",
   "partners",
   "incubadora",
+  "apple-singles",
 ]);
 function safeEqual(a: string, b: string): boolean {
   const aBuf = Buffer.from(a);
@@ -16,7 +17,8 @@ function safeEqual(a: string, b: string): boolean {
   return timingSafeEqual(aBuf, bBuf);
 }
 export async function POST(req: NextRequest) {
-  const secret = req.nextUrl.searchParams.get("secret") ?? "";
+  // Segredo no header, não na URL: query string vai parar em log de acesso.
+  const secret = req.headers.get("x-revalidate-secret") ?? "";
   const tag = req.nextUrl.searchParams.get("tag") ?? "";
   const expected = process.env.REVALIDATE_SECRET;
   if (!expected || !safeEqual(secret, expected)) {
