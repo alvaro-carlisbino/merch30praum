@@ -15,7 +15,8 @@ const sitePolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://cdn.shopify.com https://*.mzstatic.com",
+  // billboard.com.br: foto da Clara Mendes no /about.
+  "img-src 'self' data: blob: https://cdn.shopify.com https://*.mzstatic.com https://billboard.com.br/wp-content/uploads/2023/11/",
   "font-src 'self' data:",
   "media-src 'self'",
   `connect-src 'self' https://${storeDomain}${isProd ? "" : " ws: http://localhost:*"}`,
