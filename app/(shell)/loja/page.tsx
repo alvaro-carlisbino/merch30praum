@@ -15,12 +15,14 @@ import {
   isSoldOut,
   lowStockProducts,
   matching,
+  toCardProduct,
 } from "@/lib/shop/catalog";
 
 export const metadata = {
   title: "Loja oficial",
   description:
-    "Merch oficial da 30praum: drop ISSO É TRAP do Brandão85, XTRANHO e 333 do Matuê, Colapso Global de Teto e Wiu. Pedidos em security bag lacrada.",
+    "Merch oficial da 30praum: drop ISSO É TRAP do Brandão85, Ed Hardy, XTRANHO e 333 do Matuê, Colapso Global de Teto e Wiu. Pedidos em security bag lacrada.",
+  alternates: { canonical: "/loja" },
 };
 
 const TRUST = [
@@ -31,14 +33,15 @@ const TRUST = [
 ];
 
 export default async function LojaPage() {
-  const all = await getAllProducts();
+  const all = (await getAllProducts()).map(toCardProduct);
   const inStockFirst = (list: typeof all) =>
     [...list].sort((a, b) => Number(isSoldOut(a)) - Number(isSoldOut(b)));
 
-  const drop = inStockFirst(dropProducts(all));
+  const drop = inStockFirst(dropProducts(byArtist(all, "brandao")));
   const matue = byArtist(all, "matue");
   const xtranho = inStockFirst(matching(matue, /xtranho/i));
-  const matueRest = inStockFirst(matue.filter((p) => !/xtranho/i.test(p.title)));
+  const edHardy = inStockFirst(matching(matue, /ed hardy/i));
+  const matueRest = inStockFirst(matue.filter((p) => !/xtranho|ed hardy/i.test(p.title)));
   const colapso = inStockFirst(byArtist(all, "teto"));
   const acessorios = inStockFirst(byCategory(all, "acessorios"));
   const lastUnits = lowStockProducts(all);
@@ -55,7 +58,7 @@ export default async function LojaPage() {
     {
       slug: "matue" as const,
       title: "Matuê",
-      subtitle: `XTRANHO · 333 · ${matue.length} peças`,
+      subtitle: `${edHardy.length ? "Ed Hardy · " : ""}XTRANHO · 333 · ${matue.length} peças`,
       image: "/figma-home/hero-matue-v2.jpg",
       objectPosition: "center 25%",
     },
@@ -147,6 +150,16 @@ export default async function LojaPage() {
           ))}
         </div>
       </section>
+
+      <Reveal>
+        <ProductCarousel
+          title="Ed Hardy x Matuê"
+          subtitle="A collab oficial"
+          products={edHardy}
+          href={buildCatalogHref({ artista: "matue", ordem: "drop" })}
+          hrefLabel="Tudo de Matuê"
+        />
+      </Reveal>
 
       <Reveal>
         <ProductCarousel

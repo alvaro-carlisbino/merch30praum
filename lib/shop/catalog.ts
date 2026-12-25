@@ -22,7 +22,7 @@ export const ARTIST_LABEL: Record<CatalogArtist, string> = {
 };
 
 export const ARTIST_DROP: Record<CatalogArtist, string> = {
-  matue: "XTRANHO · 333",
+  matue: "Ed Hardy · XTRANHO · 333",
   wiu: "Colapso Global",
   teto: "Colapso Global",
   brandao: "ISSO É TRAP",
@@ -42,7 +42,13 @@ export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "nome", label: "A a Z" },
 ];
 
-const SIZE_ORDER = ["PP", "P", "M", "G", "GG", "EGG", "G1", "G2"];
+// A loja usa duas grades: a brasileira (P, M, G) e a americana da Ed Hardy (S, M, L).
+const SIZE_ORDER = ["PP", "P", "S", "M", "G", "L", "GG", "XL", "EGG", "2XL", "G1", "3XL", "G2"];
+
+function bySize(a: string, b: string): number {
+  const rank = (s: string) => (SIZE_ORDER.includes(s) ? SIZE_ORDER.indexOf(s) : SIZE_ORDER.length);
+  return rank(a) - rank(b) || a.localeCompare(b, "pt-BR");
+}
 
 const ARTIST_ALIAS: Record<string, CatalogArtist> = {
   matue: "matue",
@@ -55,22 +61,18 @@ const ARTIST_ALIAS: Record<string, CatalogArtist> = {
 const CATEGORY_SLUGS = new Set<string>(CATEGORIES.map((c) => c.slug));
 const SORT_KEYS = new Set<string>(SORT_OPTIONS.map((s) => s.value));
 
-type SearchParams = Record<string, string | string[] | undefined>;
+export const NO_FILTERS: CatalogFilters = { ordem: "drop" };
 
-function first(v: string | string[] | undefined): string | undefined {
-  return Array.isArray(v) ? v[0] : v;
-}
-
-export function parseCatalogFilters(sp: SearchParams): CatalogFilters {
-  const artista = first(sp.artista);
-  const categoria = first(sp.categoria);
-  const tamanho = first(sp.tamanho);
-  const ordem = first(sp.ordem);
+export function parseCatalogFilters(sp: Pick<URLSearchParams, "get">): CatalogFilters {
+  const artista = sp.get("artista");
+  const categoria = sp.get("categoria");
+  const tamanho = sp.get("tamanho");
+  const ordem = sp.get("ordem");
   return {
-    artista: artista && ARTIST_ALIAS[artista] ? ARTIST_ALIAS[artista] : undefined,
+    artista: artista && Object.hasOwn(ARTIST_ALIAS, artista) ? ARTIST_ALIAS[artista] : undefined,
     categoria: categoria && CATEGORY_SLUGS.has(categoria) ? (categoria as CategorySlug) : undefined,
-    tamanho: tamanho ? tamanho.toUpperCase() : undefined,
-    disponivel: first(sp.disponivel) === "1",
+    tamanho: tamanho ? tamanho.slice(0, 12).toUpperCase() : undefined,
+    disponivel: sp.get("disponivel") === "1",
     ordem: ordem && SORT_KEYS.has(ordem) ? (ordem as SortKey) : "drop",
   };
 }
@@ -94,7 +96,7 @@ export function availableSizes(p: CMSProduct): string[] {
   return (p.sizes ?? [])
     .filter((s) => s.available)
     .map((s) => s.label)
-    .sort((a, b) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b));
+    .sort(bySize);
 }
 
 export function isSoldOut(p: CMSProduct): boolean {
@@ -119,10 +121,28 @@ export function productBadge(p: CMSProduct): ProductBadge | null {
   return null;
 }
 
+// Só o que o card e os filtros usam. É o que vai para o navegador no catálogo.
+export function toCardProduct(p: CMSProduct): CMSProduct {
+  return {
+    handle: p.handle,
+    title: p.title,
+    priceBRL: p.priceBRL,
+    compareAtPriceBRL: p.compareAtPriceBRL,
+    image: p.image,
+    galleryImages: p.galleryImages?.slice(0, 1),
+    artistSlug: p.artistSlug,
+    category: p.category,
+    sizes: p.sizes,
+    isDropLive: p.isDropLive,
+    isSoldOut: p.isSoldOut,
+    isPreOrder: p.isPreOrder,
+  };
+}
+
 export function allSizes(products: CMSProduct[]): string[] {
   const set = new Set<string>();
   for (const p of products) for (const s of p.sizes ?? []) set.add(s.label);
-  return [...set].sort((a, b) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b));
+  return [...set].sort(bySize);
 }
 
 export function applyCatalogFilters(products: CMSProduct[], f: CatalogFilters): CMSProduct[] {
@@ -145,7 +165,12 @@ export function applyCatalogFilters(products: CMSProduct[], f: CatalogFilters): 
       list.sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
       break;
     default:
-      list.sort((a, b) => Number(Boolean(b.isDropLive)) - Number(Boolean(a.isDropLive)));
+      // Drop primeiro, e o que esgotou vai para o fim.
+      list.sort(
+        (a, b) =>
+          Number(isSoldOut(a)) - Number(isSoldOut(b)) ||
+          Number(Boolean(b.isDropLive)) - Number(Boolean(a.isDropLive)),
+      );
   }
   return list;
 }
@@ -179,6 +204,13 @@ export function colorSiblings(p: CMSProduct, all: CMSProduct[]): CMSProduct[] {
   const base = baseTitle(p.title);
   if (!base) return [];
   return all.filter((o) => o.handle !== p.handle && o.artistSlug === p.artistSlug && baseTitle(o.title) === base);
+}
+
+// Nome da coleção da peça. O Matuê tem três na loja ao mesmo tempo.
+export function productLine(p: Pick<CMSProduct, "title" | "artistSlug">): string {
+  if (p.artistSlug !== "matue") return ARTIST_DROP[p.artistSlug];
+  if (/ed hardy/i.test(p.title)) return "Ed Hardy";
+  return /xtranho/i.test(p.title) ? "XTRANHO" : "333";
 }
 
 export function dropProducts(all: CMSProduct[]): CMSProduct[] {

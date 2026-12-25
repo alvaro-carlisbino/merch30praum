@@ -35,7 +35,7 @@ export async function VistaAgora() {
             Na loja agora
           </h2>
           <p className="max-w-md text-sm text-muted sm:text-base">
-            Peças com estoque hoje na loja oficial: Isso É Trap, XTRANHO e Colapso Global.
+            Só o que tem estoque hoje na loja oficial.
           </p>
         </header>
         <VistaAgoraCarousel products={products} />

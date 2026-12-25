@@ -1,4 +1,7 @@
 "use server";
+import { headers } from "next/headers";
+import { fingerprintFrom } from "@/lib/mural/moderation";
+import { allowRequest } from "@/lib/security/rate-limit";
 import { getPayloadClient } from "@/lib/payload/client";
 
 export type SubmitStatus = "idle" | "ok" | "invalid" | "unavailable";
@@ -37,10 +40,24 @@ export async function submitDemo(_prev: SubmitState, formData: FormData): Promis
   if (story.length < 20) return { status: "invalid", message: "Conta um pouco mais na história (mínimo 20 caracteres)." };
   if (!terms) return { status: "invalid", message: "Precisa aceitar o uso dos dados pra A&R." };
 
+  if (!allowRequest(`incubadora:${fingerprintFrom(await headers())}`, 10, 60 * 60_000)) {
+    return { status: "unavailable", message: "Muitos envios seguidos. Tenta de novo daqui a uma hora." };
+  }
+
   const age = ageRaw ? Number(ageRaw) : undefined;
 
   try {
     const payload = await getPayloadClient();
+    // Mesmo som enviado de novo no mesmo dia: já está na fila, não duplica para o A&R.
+    const repeated = await payload.count({
+      collection: "submissions",
+      where: {
+        email: { equals: email },
+        spotifyUrl: { equals: spotifyUrl },
+        createdAt: { greater_than: new Date(Date.now() - 86_400_000).toISOString() },
+      },
+    });
+    if (repeated.totalDocs > 0) return { status: "ok" };
     await payload.create({
       collection: "submissions",
       data: {

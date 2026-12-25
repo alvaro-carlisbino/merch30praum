@@ -1,140 +1,71 @@
-const IMAGE_FIELDS = `
-  url
-  altText
-  width
-  height
-`;
+const MONEY = `amount currencyCode`;
 
-const MONEY_FIELDS = `
-  amount
-  currencyCode
-`;
+// Contexto brasileiro: preço em real e mensagens de erro em português.
+const CONTEXT = `@inContext(country: BR, language: PT_BR)`;
 
-export const PRODUCT_CARD_FRAGMENT = `
-  fragment ProductCardFields on Product {
-    id
-    handle
-    title
-    tags
-    productType
-    availableForSale
-    featuredImage {
-      ${IMAGE_FIELDS}
-    }
-    priceRange {
-      minVariantPrice { ${MONEY_FIELDS} }
-      maxVariantPrice { ${MONEY_FIELDS} }
-    }
-    compareAtPriceRange {
-      minVariantPrice { ${MONEY_FIELDS} }
-    }
-  }
-`;
-
-export const PRODUCT_DETAIL_FRAGMENT = `
-  fragment ProductDetailFields on Product {
-    ...ProductCardFields
-    description
-    descriptionHtml
-    options {
-      name
-      optionValues { name }
-    }
-    variants(first: 50) {
-      edges {
-        node {
-          id
-          title
-          availableForSale
-          selectedOptions { name value }
-          price { ${MONEY_FIELDS} }
-          image { ${IMAGE_FIELDS} }
-        }
-      }
-    }
-    images(first: 10) {
-      edges {
-        node { ${IMAGE_FIELDS} }
-      }
-    }
-  }
-  ${PRODUCT_CARD_FRAGMENT}
-`;
-
-export const GET_COLLECTION_BY_HANDLE = `
-  query GetCollectionByHandle($handle: String!, $first: Int!) @inContext(country: BR) {
-    collection(handle: $handle) {
-      id
-      handle
-      title
-      description
-      image { ${IMAGE_FIELDS} }
-      products(first: $first) {
+// As tags só saem com token; sem ele a consulta inteira seria recusada.
+export function catalogQuery({ withTags }: { withTags: boolean }): string {
+  return `
+    query Catalog($first: Int!, $after: String) ${CONTEXT} {
+      products(first: $first, after: $after, sortKey: CREATED_AT, reverse: true) {
+        pageInfo { hasNextPage endCursor }
         edges {
           node {
-            ...ProductDetailFields
+            handle
+            title
+            productType
+            ${withTags ? "tags" : ""}
+            availableForSale
+            descriptionHtml
+            priceRange { minVariantPrice { ${MONEY} } }
+            compareAtPriceRange { minVariantPrice { ${MONEY} } }
+            images(first: 8) { edges { node { url altText } } }
+            variants(first: 20) {
+              edges { node { id title availableForSale price { ${MONEY} } } }
+            }
           }
         }
       }
     }
-  }
-  ${PRODUCT_DETAIL_FRAGMENT}
-`;
+  `;
+}
 
-export const GET_PRODUCT_BY_HANDLE = `
-  query GetProductByHandle($handle: String!) @inContext(country: BR) {
+// Estoque de uma peça na hora em que a página abre.
+export const PRODUCT_STOCK = `
+  query ProductStock($handle: String!) ${CONTEXT} {
     product(handle: $handle) {
-      ...ProductDetailFields
-    }
-  }
-  ${PRODUCT_DETAIL_FRAGMENT}
-`;
-
-// Catálogo inteiro, paginado de 100 em 100.
-export const GET_ALL_PRODUCTS = `
-  query GetAllProducts($first: Int!, $after: String) @inContext(country: BR) {
-    products(first: $first, after: $after, sortKey: CREATED_AT, reverse: true) {
-      pageInfo { hasNextPage endCursor }
-      edges {
-        node {
-          ...ProductDetailFields
-        }
+      variants(first: 20) {
+        edges { node { id availableForSale } }
       }
     }
   }
-  ${PRODUCT_DETAIL_FRAGMENT}
 `;
 
-const CART_FRAGMENT = `
+const CART_FIELDS = `
   fragment CartFields on Cart {
     id
     checkoutUrl
     totalQuantity
-    cost {
-      subtotalAmount { ${MONEY_FIELDS} }
-      totalAmount { ${MONEY_FIELDS} }
-    }
-    lines(first: 100) {
+    cost { subtotalAmount { ${MONEY} } }
+    lines(first: 50) {
       edges {
         node {
           id
           quantity
           cost {
-            totalAmount { ${MONEY_FIELDS} }
-            amountPerQuantity { ${MONEY_FIELDS} }
+            totalAmount { ${MONEY} }
+            amountPerQuantity { ${MONEY} }
           }
           merchandise {
             ... on ProductVariant {
               id
               title
-              selectedOptions { name value }
-              image { ${IMAGE_FIELDS} }
+              availableForSale
+              image { url(transform: { maxWidth: 320 }) }
               product {
-                id
                 handle
                 title
-                tags
-                featuredImage { ${IMAGE_FIELDS} }
+                featuredImage { url(transform: { maxWidth: 320 }) }
               }
             }
           }
@@ -144,53 +75,43 @@ const CART_FRAGMENT = `
   }
 `;
 
-const USER_ERRORS = `
-  userErrors { field message }
-`;
-
-export const CART_CREATE = `
-  mutation CartCreate($input: CartInput!) @inContext(country: BR) {
-    cartCreate(input: $input) {
-      cart { ...CartFields }
-      ${USER_ERRORS}
-    }
-  }
-  ${CART_FRAGMENT}
+const CART_RESULT = `
+  cart { ...CartFields }
+  userErrors { message }
+  warnings { code message }
 `;
 
 export const CART_GET = `
-  query CartGet($cartId: ID!) @inContext(country: BR) {
+  query CartGet($cartId: ID!) ${CONTEXT} {
     cart(id: $cartId) { ...CartFields }
   }
-  ${CART_FRAGMENT}
+  ${CART_FIELDS}
+`;
+
+export const CART_CREATE = `
+  mutation CartCreate($input: CartInput!) ${CONTEXT} {
+    result: cartCreate(input: $input) { ${CART_RESULT} }
+  }
+  ${CART_FIELDS}
 `;
 
 export const CART_LINES_ADD = `
-  mutation CartLinesAdd($cartId: ID!, $lines: [CartLineInput!]!) @inContext(country: BR) {
-    cartLinesAdd(cartId: $cartId, lines: $lines) {
-      cart { ...CartFields }
-      ${USER_ERRORS}
-    }
+  mutation CartLinesAdd($cartId: ID!, $lines: [CartLineInput!]!) ${CONTEXT} {
+    result: cartLinesAdd(cartId: $cartId, lines: $lines) { ${CART_RESULT} }
   }
-  ${CART_FRAGMENT}
+  ${CART_FIELDS}
 `;
 
 export const CART_LINES_UPDATE = `
-  mutation CartLinesUpdate($cartId: ID!, $lines: [CartLineUpdateInput!]!) @inContext(country: BR) {
-    cartLinesUpdate(cartId: $cartId, lines: $lines) {
-      cart { ...CartFields }
-      ${USER_ERRORS}
-    }
+  mutation CartLinesUpdate($cartId: ID!, $lines: [CartLineUpdateInput!]!) ${CONTEXT} {
+    result: cartLinesUpdate(cartId: $cartId, lines: $lines) { ${CART_RESULT} }
   }
-  ${CART_FRAGMENT}
+  ${CART_FIELDS}
 `;
 
 export const CART_LINES_REMOVE = `
-  mutation CartLinesRemove($cartId: ID!, $lineIds: [ID!]!) @inContext(country: BR) {
-    cartLinesRemove(cartId: $cartId, lineIds: $lineIds) {
-      cart { ...CartFields }
-      ${USER_ERRORS}
-    }
+  mutation CartLinesRemove($cartId: ID!, $lineIds: [ID!]!) ${CONTEXT} {
+    result: cartLinesRemove(cartId: $cartId, lineIds: $lineIds) { ${CART_RESULT} }
   }
-  ${CART_FRAGMENT}
+  ${CART_FIELDS}
 `;

@@ -1,16 +1,18 @@
 // Service worker do app 30praum.
 // Páginas: rede primeiro, com a última versão em cache se cair a conexão.
 // Arquivos estáticos (JS, CSS, fontes, imagens): cache primeiro.
-// Admin, API, carrinho e checkout nunca passam pelo cache.
+// Admin, API e sacola nunca passam pelo cache.
 
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = `30praum-static-${VERSION}`;
 const PAGES_CACHE = `30praum-pages-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];
 
-const NEVER_CACHE = ["/admin", "/api", "/cart", "/checkout-redirect"];
+const NEVER_CACHE = ["/admin", "/api", "/cart"];
 const MAX_PAGES = 40;
+// Fotos e arquivos antigos saem primeiro; sem teto o app ocuparia o celular aos poucos.
+const MAX_STATIC = 250;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -47,7 +49,8 @@ function isStaticAsset(url) {
 async function trimCache(name, max) {
   const cache = await caches.open(name);
   const keys = await cache.keys();
-  for (let i = 0; i < keys.length - max; i++) await cache.delete(keys[i]);
+  const extra = keys.slice(0, Math.max(0, keys.length - max));
+  await Promise.all(extra.filter((r) => !PRECACHE.includes(new URL(r.url).pathname)).map((r) => cache.delete(r)));
 }
 
 async function networkFirstPage(request) {
@@ -70,7 +73,7 @@ async function cacheFirst(request) {
   const response = await fetch(request);
   if (response.ok) {
     const cache = await caches.open(STATIC_CACHE);
-    cache.put(request, response.clone());
+    cache.put(request, response.clone()).then(() => trimCache(STATIC_CACHE, MAX_STATIC));
   }
   return response;
 }

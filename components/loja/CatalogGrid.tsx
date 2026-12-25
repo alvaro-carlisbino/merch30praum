@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { CMSProduct } from "@/lib/shop/static-products";
+import { CatalogLink } from "./CatalogLink";
 import { ProductCard } from "./ProductCard";
 
 interface Props {
@@ -20,13 +20,13 @@ export function CatalogGrid({ items, emptyHref = "/catalogo" }: Props) {
         <p className="max-w-md text-sm text-muted">
           Ou a peça esgotou, ou a combinação de tamanho e artista não existe nesse drop.
         </p>
-        <Link
+        <CatalogLink
           href={emptyHref}
           className="inline-flex items-center rounded-full border px-5 py-2.5 text-[11px] uppercase tracking-[0.22em] transition-colors hover:bg-white hover:text-black"
           style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
         >
           Limpar filtros
-        </Link>
+        </CatalogLink>
       </div>
     );
   }

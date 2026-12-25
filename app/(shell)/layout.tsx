@@ -5,7 +5,7 @@ import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import "../globals.css";
 import { BrandHeader } from "@/components/shell/BrandHeader";
 import { BrandFooter } from "@/components/shell/BrandFooter";
-import { CartDrawer } from "@/components/shell/CartDrawer";
+import { CartDrawerMount } from "@/components/shell/CartDrawerMount";
 import { ChatEngine } from "@/components/mural/ChatEngine";
 import { ChatDock } from "@/components/mural/ChatDock";
 const SITE_URL =
@@ -53,9 +53,8 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     creator: "@30praum",
   },
-  alternates: {
-    canonical: SITE_URL,
-  },
+  // Relativo à página atual. Com a URL do site aqui, toda página dizia ser a home.
+  alternates: { canonical: "./" },
   category: "music",
   robots: { index: false, follow: false },
 };
@@ -80,7 +79,7 @@ export default function ShellLayout({
         <BrandHeader />
         <main className="flex-1">{children}</main>
         <BrandFooter />
-        <CartDrawer />
+        <CartDrawerMount />
         <ChatEngine />
         <ChatDock />
       </body>

@@ -1,7 +1,10 @@
 "use server";
+import { headers } from "next/headers";
+import { fingerprintFrom } from "@/lib/mural/moderation";
+import { allowRequest } from "@/lib/security/rate-limit";
 import { getPayloadClient } from "@/lib/payload/client";
 
-export type SubscribeStatus = "idle" | "ok" | "invalid" | "unavailable";
+export type SubscribeStatus = "idle" | "ok" | "invalid" | "busy" | "unavailable";
 export type SubscribeState = { status: SubscribeStatus };
 export type SubscribeSource = "home" | "loja" | "plantao" | "other";
 
@@ -16,6 +19,8 @@ export async function subscribe(_prev: SubscribeState, formData: FormData): Prom
     ? (rawSource as SubscribeSource)
     : "other";
   if (!EMAIL_RE.test(email) || email.length > 120) return { status: "invalid" };
+  // Folgado de propósito: no 4G muita gente divide o mesmo IP.
+  if (!allowRequest(`newsletter:${fingerprintFrom(await headers())}`, 20, 10 * 60_000)) return { status: "busy" };
   try {
     const payload = await getPayloadClient();
     const existing = await payload.find({

@@ -3,15 +3,17 @@ import { getAllArtists } from "@/lib/cms/artists";
 import { getAllAlbums } from "@/lib/cms/albums";
 import { getAllNews } from "@/lib/cms/news";
 import { getAllPartners } from "@/lib/cms/partners";
+import { getAllProducts } from "@/lib/cms/products";
 const BASE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://merch30praum.vercel.app";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const [artists, albums, news, partners] = await Promise.all([
+  const [artists, albums, news, partners, products] = await Promise.all([
     getAllArtists(),
     getAllAlbums(),
     getAllNews(),
     getAllPartners(),
+    getAllProducts(),
   ]);
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${BASE_URL}/`, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
@@ -55,5 +57,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "monthly",
     priority: 0.6,
   }));
-  return [...staticRoutes, ...artistRoutes, ...albumRoutes, ...newsRoutes, ...partnerRoutes];
+  const productRoutes: MetadataRoute.Sitemap = products.map((p) => ({
+    url: `${BASE_URL}/produto/${p.handle}`,
+    lastModified: now,
+    changeFrequency: "daily",
+    priority: 0.7,
+  }));
+  return [...staticRoutes, ...artistRoutes, ...albumRoutes, ...newsRoutes, ...partnerRoutes, ...productRoutes];
 }

@@ -1,24 +1,16 @@
 "use client";
-import { useRouter, useSearchParams } from "next/navigation";
-import { SORT_OPTIONS, type SortKey } from "@/lib/shop/catalog";
+import { SORT_OPTIONS, buildCatalogHref, type CatalogFilters, type SortKey } from "@/lib/shop/catalog";
 
-export function CatalogSort({ value }: { value: SortKey }) {
-  const router = useRouter();
-  const params = useSearchParams();
-  function onChange(next: string) {
-    const q = new URLSearchParams(params.toString());
-    if (next === "drop") q.delete("ordem");
-    else q.set("ordem", next);
-    const s = q.toString();
-    router.replace(s ? `/catalogo?${s}` : "/catalogo", { scroll: false });
-  }
+export function CatalogSort({ filters }: { filters: CatalogFilters }) {
   return (
     <label className="inline-flex items-center gap-3 text-[11px] uppercase tracking-[0.2em] text-muted">
       Ordenar
       <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="rounded-full border bg-transparent px-4 py-2 text-[11px] uppercase tracking-[0.18em] outline-none"
+        value={filters.ordem}
+        onChange={(e) =>
+          window.history.replaceState(null, "", buildCatalogHref({ ...filters, ordem: e.target.value as SortKey }))
+        }
+        className="rounded-full border bg-transparent px-4 py-2 text-[11px] uppercase tracking-[0.18em] outline-none focus-visible:border-accent"
         style={{ borderColor: "var(--border)", color: "var(--fg)" }}
       >
         {SORT_OPTIONS.map((o) => (

@@ -3,21 +3,21 @@ import Link from "next/link";
 import { ProductGallery } from "@/components/produto/ProductGallery";
 import { ProductPurchasePanel, type SiblingColor } from "@/components/produto/ProductPurchasePanel";
 import { ProductRow } from "@/components/loja/ProductRow";
-import { getAllProducts, getProduct } from "@/lib/cms/products";
-import { getProductByHandle, isShopifyLive } from "@/lib/shopify/client";
-import { OFFICIAL_STORE, storeVariantIds } from "@/lib/shop/official-store";
-import { formatBRL, type CMSProduct } from "@/lib/shop/static-products";
+import { ProductSheet } from "@/components/produto/ProductSheet";
+import { getAllProducts, getProduct, getProductDetails } from "@/lib/cms/products";
+import { OFFICIAL_STORE } from "@/lib/shop/official-store";
+import { formatBRL } from "@/lib/shop/static-products";
 import {
-  ARTIST_DROP,
   ARTIST_LABEL,
-  availableSizes,
   buildCatalogHref,
   colorSiblings,
-  isLowStock,
   isSoldOut,
   productColor,
+  productLine,
 } from "@/lib/shop/catalog";
 import { ARTISTS, isArtistSlug } from "@/lib/artists/registry";
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://merch30praum.vercel.app";
 
 interface Params {
   id: string;
@@ -37,41 +37,20 @@ export async function generateMetadata({ params }: { params: Promise<Params> }) 
   return {
     title: product.title,
     description: `${product.title} · ${status} · Merch oficial ${ARTIST_LABEL[product.artistSlug]} · Enviado em security bag lacrada.`,
-  };
-}
-
-function toCms(handle: string, fallback: Awaited<ReturnType<typeof getProductByHandle>>): CMSProduct | null {
-  if (!fallback) return null;
-  return {
-    handle,
-    title: fallback.title,
-    priceBRL: Number(fallback.priceMin.amount),
-    image: fallback.featuredImage?.url ?? fallback.images[0]?.url ?? "",
-    galleryImages: fallback.images.slice(1).map((i) => i.url),
-    artistSlug: fallback.artist ?? "house",
-    category: "camisetas",
-    sizes: fallback.variants.map((v) => ({ label: v.title, available: v.availableForSale })),
+    alternates: { canonical: `/produto/${product.handle}` },
   };
 }
 
 export default async function ProductPage({ params }: { params: Promise<Params> }) {
   const { id } = await params;
-  const [cmsProduct, domain, all] = await Promise.all([
-    getProduct(id),
-    getProductByHandle(id),
-    getAllProducts(),
-  ]);
-  const product = cmsProduct ?? toCms(id, domain);
+  const [product, details, all] = await Promise.all([getProduct(id), getProductDetails(id), getAllProducts()]);
   if (!product) notFound();
 
   const images = [product.image, ...(product.galleryImages ?? [])].filter(Boolean);
   const uniqueImages = images.filter((src, i) => images.indexOf(src) === i);
-  const variants = domain?.variants ?? [];
   const soldOut = isSoldOut(product);
-  const lowStockSizes = isLowStock(product) ? availableSizes(product) : [];
   const artist = isArtistSlug(product.artistSlug) ? ARTISTS[product.artistSlug] : null;
-  const dropLabel = ARTIST_DROP[product.artistSlug];
-  const artistLabel = artist ? `${ARTIST_LABEL[product.artistSlug]} · ${dropLabel}` : "30praum";
+  const artistLabel = artist ? `${ARTIST_LABEL[product.artistSlug]} · ${productLine(product)}` : "30praum";
 
   const siblings: SiblingColor[] = colorSiblings(product, all)
     .map((s) => ({ handle: s.handle, color: productColor(s) }))
@@ -84,9 +63,30 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
   const relatedPool = related.length >= 2 ? related : all.filter((p) => p.handle !== product.handle).slice(0, 4);
 
   const catalogHref = buildCatalogHref({ artista: product.artistSlug, ordem: "drop" });
+  const storeUrl = `${OFFICIAL_STORE}/products/${product.handle}`;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.title,
+    image: uniqueImages.map((src) => new URL(src, SITE_URL).toString()),
+    description: details?.about.join(". ") || undefined,
+    brand: { "@type": "Brand", name: "30praum" },
+    offers: {
+      "@type": "Offer",
+      price: product.priceBRL.toFixed(2),
+      priceCurrency: "BRL",
+      availability: `https://schema.org/${soldOut ? "OutOfStock" : "InStock"}`,
+      url: `${SITE_URL}/produto/${product.handle}`,
+    },
+  };
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
       <section className="mx-auto max-w-screen-2xl px-4 pb-10 pt-6 sm:px-8 sm:pt-10">
         <nav aria-label="Caminho" className="mb-6 text-[10px] uppercase tracking-[0.25em] text-muted">
           <Link href="/loja" className="transition-colors hover:text-fg">Loja</Link>
@@ -100,23 +100,27 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:gap-10">
           <ProductGallery images={uniqueImages} alt={product.title} />
           <ProductPurchasePanel
-            title={product.title.toUpperCase()}
+            key={product.handle}
+            handle={product.handle}
+            title={product.title}
             priceLabel={formatBRL(product.priceBRL)}
             compareAtLabel={
               product.compareAtPriceBRL && product.compareAtPriceBRL > product.priceBRL
                 ? formatBRL(product.compareAtPriceBRL)
                 : undefined
             }
-            variants={variants}
+            variants={product.variants ?? []}
             soldOut={soldOut}
-            lowStockSizes={lowStockSizes}
             stockNote={product.stockNote}
             artistLabel={artistLabel}
             currentColor={productColor(product)}
             siblings={siblings}
-            externalUrl={`${OFFICIAL_STORE}/products/${product.handle}`}
-            officialVariantIds={isShopifyLive ? undefined : storeVariantIds(product.handle)}
-          />
+            externalUrl={storeUrl}
+            sizeTable={details?.sizeTable ?? null}
+            inStockHref={buildCatalogHref({ artista: product.artistSlug, disponivel: true })}
+          >
+            {details && <ProductSheet details={details} />}
+          </ProductPurchasePanel>
         </div>
       </section>
       <ProductRow

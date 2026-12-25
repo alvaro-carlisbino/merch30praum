@@ -1,4 +1,3 @@
-import type { DomainProduct } from "@/lib/shopify/types";
 export type CategorySlug =
   | "camisetas"
   | "moletons"
@@ -18,10 +17,3 @@ export const CATEGORIES: CategoryDef[] = [
   { slug: "calcas", label: "Calças", matchTags: ["calca"], cover: "/assets/wiki/teto.jpg" },
   { slug: "acessorios", label: "Acessórios", matchTags: ["acessorio", "colecionavel"], cover: "/assets/isso_e_trap_vol2-v2.jpeg" },
 ];
-export function productCategorySlug(p: DomainProduct): CategorySlug | null {
-  const tags = p.tags.map((t) => t.toLowerCase());
-  for (const cat of CATEGORIES) {
-    if (cat.matchTags.some((t) => tags.includes(t))) return cat.slug;
-  }
-  return null;
-}

@@ -1,23 +1,23 @@
-import Link from "next/link";
-import { CATEGORIES } from "@/lib/shop/categories";
+import { CATEGORIES, type CategorySlug } from "@/lib/shop/categories";
 import {
   ARTIST_FILTERS,
   buildCatalogHref,
   hasActiveFilters,
   type CatalogFilters as Filters,
 } from "@/lib/shop/catalog";
+import { CatalogLink } from "./CatalogLink";
 
 interface Props {
   filters: Filters;
   sizes: string[];
+  categories: CategorySlug[];
   total: number;
 }
 
 function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
-    <Link
+    <CatalogLink
       href={href}
-      scroll={false}
       aria-current={active ? "true" : undefined}
       className="inline-flex shrink-0 items-center rounded-full border px-3.5 py-1.5 text-[11px] uppercase tracking-[0.18em] transition-colors"
       style={{
@@ -27,7 +27,7 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
       }}
     >
       {children}
-    </Link>
+    </CatalogLink>
   );
 }
 
@@ -42,22 +42,21 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-export function CatalogFilters({ filters, sizes, total }: Props) {
+export function CatalogFilters({ filters, sizes, categories, total }: Props) {
   const active = hasActiveFilters(filters);
   return (
     <aside aria-label="Filtros do catálogo" className="flex flex-col gap-6">
       <div className="flex items-baseline justify-between gap-4">
-        <p className="text-sm">
+        <p className="text-sm" role="status">
           {total} {total === 1 ? "peça" : "peças"}
         </p>
         {active && (
-          <Link
+          <CatalogLink
             href={buildCatalogHref({ ordem: filters.ordem })}
-            scroll={false}
             className="text-[11px] uppercase tracking-[0.2em] text-muted underline-offset-4 hover:underline"
           >
             Limpar
-          </Link>
+          </CatalogLink>
         )}
       </div>
       <Group title="Artista">
@@ -75,7 +74,7 @@ export function CatalogFilters({ filters, sizes, total }: Props) {
         })}
       </Group>
       <Group title="Categoria">
-        {CATEGORIES.map((c) => {
+        {CATEGORIES.filter((c) => categories.includes(c.slug)).map((c) => {
           const isActive = filters.categoria === c.slug;
           return (
             <Chip

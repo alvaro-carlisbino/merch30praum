@@ -105,6 +105,7 @@ export function NewsletterCapture({
           </div>
           <p className="min-h-[1.25rem] text-xs" style={{ color: c.inkSoft }} aria-live="polite">
             {state.status === "invalid" && "Confere o email e tenta de novo."}
+            {state.status === "busy" && "Muitas tentativas seguidas. Espera uns minutos."}
             {state.status === "unavailable" && "Não deu pra salvar agora. Tenta de novo em instantes."}
             {ok && "Você recebe primeiro. Sem spam."}
           </p>

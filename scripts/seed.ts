@@ -231,8 +231,6 @@ async function main() {
       isPreOrder: p.isPreOrder ?? false,
       sizes: p.sizes ?? [],
       stockNote: p.stockNote,
-      shopifyVariantId: p.shopifyVariantId,
-      shopifyCollectionHandle: p.shopifyCollectionHandle,
     });
     log(`  ${p.handle}: ${r}`);
   }

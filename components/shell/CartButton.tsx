@@ -1,35 +1,35 @@
 "use client";
 import { useEffect } from "react";
-import { useCartUI } from "@/lib/cart/store";
-import { CART_QTY_COOKIE } from "@/lib/cart/constants";
-
-// Lê a quantidade do cookie no navegador, sem chamar o servidor.
-function readQtyCookie(): number {
-  const match = document.cookie
-    .split("; ")
-    .find((c) => c.startsWith(`${CART_QTY_COOKIE}=`));
-  const n = match ? Number(match.split("=")[1]) : 0;
-  return Number.isFinite(n) ? n : 0;
-}
+import { useCart } from "@/lib/cart/store";
+import { isCartStorageEvent } from "@/lib/cart/storage";
 
 export function CartButton() {
-  const { openDrawer, optimisticCount, setOptimisticCount } = useCartUI();
+  const count = useCart((s) => s.count);
+  const openDrawer = useCart((s) => s.openDrawer);
+  const restore = useCart((s) => s.restore);
   useEffect(() => {
-    setOptimisticCount(readQtyCookie());
-  }, [setOptimisticCount]);
-  if (optimisticCount <= 0) return null;
+    restore();
+    const onStorage = (e: StorageEvent) => {
+      if (isCartStorageEvent(e)) restore();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [restore]);
+  if (count <= 0) return null;
   return (
     <button
       type="button"
       onClick={openDrawer}
-      className="relative flex items-center gap-2 px-3 py-2 text-xs uppercase tracking-widest hover:text-accent transition-colors"
+      aria-haspopup="dialog"
+      aria-label={`Abrir sacola, ${count} ${count === 1 ? "peça" : "peças"}`}
+      className="relative flex items-center gap-2 px-1 py-2 text-[10px] uppercase tracking-widest transition-colors hover:text-accent sm:px-3 sm:text-xs"
     >
-      <span>Carrinho</span>
+      <span>Sacola</span>
       <span
         className="inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-border px-1.5 text-[10px] tabular-nums"
         style={{ background: "color-mix(in srgb, var(--fg) 8%, transparent)" }}
       >
-        {optimisticCount}
+        {count}
       </span>
     </button>
   );

@@ -17,10 +17,16 @@ export interface CMSProduct {
   isPreOrder?: boolean;
   sizes?: { label: string; available: boolean }[];
   stockNote?: string;
-  shopifyVariantId?: string;
-  shopifyCollectionHandle?: string;
+  // Variantes reais da loja oficial. Ausente quando a loja não respondeu.
+  variants?: ProductVariant[];
 }
-// Catálogo real da 30praum.store, capturado em jul/2026 (fotos do CDN oficial da loja).
+export interface ProductVariant {
+  id: string;
+  label: string;
+  available: boolean;
+}
+// Curadoria do catálogo da 30praum.store. Preço, tamanhos e estoque daqui são só
+// reserva: no ar valem os da loja, lidos por lib/shopify/client.ts.
 export const STATIC_PRODUCTS: CMSProduct[] = [
   {
     handle: "bandana-isso-e-trap-preta-merch-brandao-oficial",
@@ -334,6 +340,7 @@ export const STATIC_PRODUCTS: CMSProduct[] = [
     stockNote: "Enviado em security bag lacrada",
   },
 ];
+const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 export function formatBRL(priceBRL: number): string {
-  return `R$ ${priceBRL.toLocaleString("pt-BR")},00`;
+  return BRL.format(priceBRL);
 }
