@@ -244,7 +244,8 @@ function ShopHalf({ products }: { products: HeroProduct[] }) {
           </div>
         ))}
       </Link>
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 py-5 pr-4 md:flex-none md:flex-row md:items-end md:justify-between md:gap-6 md:px-10 md:pb-14 md:pt-0">
+      {/* lg:pr-28 e md:mb-8 (no botão) deixam o canto livre para o botão flutuante do chat. */}
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 py-5 pr-4 md:flex-none md:flex-row md:items-end md:justify-between md:gap-6 md:px-10 md:pb-14 md:pt-0 lg:pr-28">
         <div className="min-w-0">
           <p
             className="font-display uppercase leading-[0.9]"
@@ -269,7 +270,7 @@ function ShopHalf({ products }: { products: HeroProduct[] }) {
         <Link
           href="/loja"
           data-cursor="Loja"
-          className="inline-flex shrink-0 items-center justify-center self-start rounded-full bg-black px-5 py-3 text-[13px] text-white transition-opacity hover:opacity-85 md:self-auto md:px-7 md:py-3.5 md:text-[14px]"
+          className="inline-flex shrink-0 items-center justify-center self-start rounded-full bg-black px-5 py-3 text-[13px] text-white transition-opacity hover:opacity-85 md:mb-8 md:self-auto md:px-7 md:py-3.5 md:text-[14px] lg:mb-0"
         >
           Ir pra loja →
         </Link>

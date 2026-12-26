@@ -166,7 +166,7 @@ export function ChatDock() {
               {live && (
                 <span className="absolute inset-0 animate-ping rounded-full bg-white/30 [animation-duration:2.4s]" aria-hidden />
               )}
-              <MessageCircle aria-hidden size={26} strokeWidth={2} className="relative" />
+              <MessageCircle aria-hidden size={26} strokeWidth={2} className="relative -top-0.5" />
               {unread > 0 && (
                 <motion.span
                   key={unread}
@@ -177,10 +177,13 @@ export function ChatDock() {
                   {unread > 99 ? "99+" : unread}
                 </motion.span>
               )}
-              <span className="absolute -bottom-1.5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 bg-black px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white">
-                <LiveDot live={live} size={6} />
-                {live ? "AO VIVO" : "..."}
-              </span>
+              {/* w-max: preso à metade do botão, o texto quebrava em duas linhas e tampava o ícone. */}
+              {live && (
+                <span className="absolute -bottom-2 left-1/2 flex w-max -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 bg-black px-1.5 py-0.5 text-[10px] font-semibold leading-[15px] text-white">
+                  <LiveDot live size={6} />
+                  AO VIVO
+                </span>
+              )}
             </motion.button>
           </motion.div>
         )}
