@@ -61,6 +61,10 @@ export const emptyRoom = (): RoomState => ({
   lastReactionId: 0,
 });
 
+/** Só convida quem já consegue escrever ou entrar para escrever. */
+export const invitesToWrite = (viewer: MuralViewer, enabled: boolean): boolean =>
+  viewer.isMod || (enabled && Boolean(viewer.fan || viewer.loginAvailable));
+
 let burstSeq = 0;
 // Reação própria já animou no toque: não repete quando volta pelo feed.
 const ownReactions: Record<string, number> = {};

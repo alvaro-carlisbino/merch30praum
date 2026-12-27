@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowDown, BadgeCheck, Ban, EyeOff, Flag, Info, LogIn, Pin, SendHorizontal, Trash2 } from "lucide-react";
 import { FanProfileForm } from "@/components/mural/FanProfileForm";
 import { loginHref, moderate, react, report, sendMessage } from "@/lib/mural/client";
-import { emptyRoom, useChat, type Burst } from "@/lib/mural/store";
+import { emptyRoom, invitesToWrite, useChat, type Burst } from "@/lib/mural/store";
 import { REACTION_EMOJIS, type MuralMessage } from "@/lib/mural/types";
 
 const MAX_BODY = 280;
@@ -167,8 +167,7 @@ export function ChatPanel({ room, title, accentHex = "#ffffff", fill, listClassN
   const loggedName = viewer.name;
   const fan = viewer.fan;
   const canWrite = viewer.isMod || Boolean(fan && !fan.needsProfile);
-  // Só convida quem já consegue escrever ou entrar para escrever.
-  const invites = viewer.isMod || (state.enabled && Boolean(fan || viewer.loginAvailable));
+  const invites = invitesToWrite(viewer, state.enabled);
 
   async function submit(e?: React.FormEvent<HTMLFormElement>) {
     e?.preventDefault();
