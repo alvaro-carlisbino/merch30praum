@@ -167,6 +167,8 @@ export function ChatPanel({ room, title, accentHex = "#ffffff", fill, listClassN
   const loggedName = viewer.name;
   const fan = viewer.fan;
   const canWrite = viewer.isMod || Boolean(fan && !fan.needsProfile);
+  // Só convida quem já consegue escrever ou entrar para escrever.
+  const invites = viewer.isMod || (state.enabled && Boolean(fan || viewer.loginAvailable));
 
   async function submit(e?: React.FormEvent<HTMLFormElement>) {
     e?.preventDefault();
@@ -275,7 +277,7 @@ export function ChatPanel({ room, title, accentHex = "#ffffff", fill, listClassN
               <span className="text-3xl" aria-hidden>
                 🎙️
               </span>
-              Ninguém escreveu ainda. Abre a roda.
+              {invites && "Ninguém escreveu ainda. Abre a roda."}
             </li>
           )}
           <AnimatePresence initial={false}>
